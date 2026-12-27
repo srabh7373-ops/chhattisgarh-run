@@ -1,0 +1,2997 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Chhattisgarh Run — छत्तीसगढ़ रन</title>
+<meta name="description" content="A Temple Run-style 3D endless runner set across iconic Chhattisgarh locations: Chitrakote Falls, Bhoramdeo Temple, Sirpur, Mainpat, and Bastar Dussehra." />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :root {
+    --gold: #f5b942;
+    --gold-deep: #c97f17;
+    --cream: #fff7e6;
+    --ink: #1b130a;
+    --panel: rgba(18, 13, 9, 0.72);
+    --panel-border: rgba(255, 224, 150, 0.28);
+    --accent: #ff7a2f;
+    --teal: #2dd4bf;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #14100c;
+    font-family: "Kohinoor Devanagari", "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  #game-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #14100c;
+  }
+
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Subtle vignette for cinematic depth */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(10, 6, 3, 0.48) 100%);
+    z-index: 2;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hud-right {
+    align-items: flex-end;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 6px 12px;
+    color: var(--cream);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+
+  .score-val {
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+
+  .sub-stat {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 240, 200, 0.86);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .coin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #fff3b0, #f5b942 52%, #b76d11 100%);
+    border: 1.5px solid #fff0b8;
+    box-shadow: 0 0 8px rgba(245, 185, 66, 0.55);
+    flex-shrink: 0;
+  }
+
+  .mult-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #ff9d2e, #e5531a);
+    color: #fff;
+    letter-spacing: 0.04em;
+  }
+
+  .hud-actions {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--cream);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 17px;
+    transition: transform 0.14s ease, background 0.14s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+  }
+
+  .icon-btn:hover { background: rgba(38, 28, 18, 0.86); transform: translateY(-1px); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* Active power-up chips */
+  #powerup-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .pu-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16, 12, 8, 0.78);
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 11px;
+    padding: 5px 10px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 128px;
+  }
+
+  .pu-track {
+    flex: 1;
+    height: 5px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .pu-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.08s linear;
+  }
+
+  /* Location banner toast */
+  #zone-banner {
+    position: absolute;
+    top: max(68px, 12vh);
+    left: 50%;
+    transform: translateX(-50%) translateY(-18px);
+    z-index: 6;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(.22,1,.36,1);
+    text-align: center;
+    background: linear-gradient(180deg, rgba(20,14,8,0.82), rgba(20,14,8,0.62));
+    border: 1px solid rgba(255, 214, 130, 0.45);
+    border-radius: 18px;
+    padding: 8px 20px 10px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    max-width: 90vw;
+  }
+
+  #zone-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  #zone-banner .z-kicker {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  #zone-banner .z-hi {
+    font-size: clamp(18px, 3.6vw, 24px);
+    font-weight: 800;
+    color: #fff8ea;
+    line-height: 1.25;
+  }
+
+  #zone-banner .z-sub {
+    font-size: 12px;
+    color: rgba(255, 236, 200, 0.85);
+  }
+
+  /* Floating feedback toast */
+  #toast {
+    position: absolute;
+    top: 34%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    z-index: 6;
+    pointer-events: none;
+    font-size: clamp(18px, 4vw, 26px);
+    font-weight: 900;
+    color: #fff5c8;
+    text-shadow: 0 3px 14px rgba(0,0,0,0.72), 0 0 18px rgba(255,170,60,0.5);
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(.2,1.3,.3,1);
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+
+  /* Bottom compact bar: location indicator & quick controls */
+  .hud-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .loc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cream);
+    backdrop-filter: blur(6px);
+  }
+
+  .loc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  .hint-chip {
+    background: rgba(16,12,8,0.62);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 99px;
+    padding: 5px 11px;
+    font-size: 11px;
+    color: rgba(255,244,220,0.86);
+    font-weight: 600;
+    transition: opacity 0.6s ease;
+  }
+
+  /* Overlays (Title, Pause, Game Over) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: radial-gradient(circle at 50% 35%, rgba(28, 17, 8, 0.24), rgba(10, 7, 4, 0.72));
+    transition: opacity 0.28s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 460px;
+    background: linear-gradient(180deg, rgba(30, 21, 13, 0.90), rgba(18, 12, 8, 0.94));
+    border: 1px solid rgba(245, 195, 100, 0.36);
+    border-radius: 26px;
+    padding: 24px 22px 22px;
+    color: var(--cream);
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 232, 175, 0.18);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+
+  .tribal-divider {
+    height: 10px;
+    width: 100%;
+    margin: 10px auto 14px;
+    background-image:
+      linear-gradient(135deg, transparent 45%, rgba(245, 185, 66, 0.6) 45%, rgba(245, 185, 66, 0.6) 55%, transparent 55%),
+      linear-gradient(45deg, transparent 45%, rgba(245, 185, 66, 0.6) 45%, rgba(245, 185, 66, 0.6) 55%, transparent 55%);
+    background-size: 16px 10px;
+    opacity: 0.72;
+  }
+
+  .brand-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  h1.title {
+    margin: 4px 0 2px;
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    color: #fff5db;
+    text-shadow: 0 3px 16px rgba(245, 150, 40, 0.35);
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 234, 194, 0.8);
+    font-weight: 500;
+  }
+
+  .zone-picker-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(255, 230, 178, 0.85);
+    margin: 12px 0 8px;
+    text-align: left;
+  }
+
+  .zone-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .zone-btn {
+    text-align: left;
+    padding: 9px 11px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 224, 150, 0.2);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--cream);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .zone-btn:hover {
+    background: rgba(255, 210, 120, 0.11);
+    transform: translateY(-1px);
+  }
+
+  .zone-btn.active {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(245, 185, 66, 0.24), rgba(229, 108, 30, 0.18));
+    box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.35);
+  }
+
+  .zone-btn.wide {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .zb-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff6df;
+  }
+
+  .zb-meta {
+    font-size: 11px;
+    color: rgba(255, 228, 178, 0.72);
+  }
+
+  .cta-btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 20px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: #211205;
+    background: linear-gradient(180deg, #ffd46a 0%, #f5a623 55%, #d97812 100%);
+    box-shadow: 0 8px 24px rgba(245, 150, 25, 0.42), inset 0 2px 1px rgba(255, 250, 225, 0.65);
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.12s ease;
+    font-family: inherit;
+  }
+
+  .cta-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .cta-btn:active { transform: translateY(1px) scale(0.985); }
+
+  .sec-btn {
+    width: 100%;
+    margin-top: 9px;
+    border: 1px solid rgba(255, 224, 150, 0.32);
+    border-radius: 14px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cream);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+  }
+
+  .sec-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+  .best-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: rgba(255, 232, 185, 0.8);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .best-row strong {
+    color: var(--gold);
+    font-weight: 800;
+  }
+
+  .controls-grid {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 11px;
+    color: rgba(255, 235, 198, 0.72);
+  }
+
+  .key-cap {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+    color: #fff;
+    margin-right: 3px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 16px;
+  }
+
+  .stat-box {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 224, 150, 0.18);
+    border-radius: 14px;
+    padding: 10px 6px;
+  }
+
+  .stat-box .sv {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff3cf;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-box .sl {
+    font-size: 11px;
+    color: rgba(255, 224, 165, 0.72);
+    margin-top: 2px;
+  }
+
+  .new-best-tag {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 3px 11px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #ffd46a, #f58a23);
+    color: #211205;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 440px) {
+    .zone-grid { gap: 6px; }
+    .card { padding: 18px 15px 16px; border-radius: 22px; }
+    .hud-pill { padding: 5px 10px; border-radius: 12px; }
+    .icon-btn { width: 36px; height: 36px; font-size: 15px; }
+    .hint-chip { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <div>
+            <div class="score-val" id="hud-score">0</div>
+            <div class="sub-stat"><span id="hud-dist">0</span> m <span id="hud-mult" class="mult-badge hidden">2×</span></div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <span class="coin-dot"></span>
+          <span class="score-val" style="font-size: 17px;" id="hud-coins">0</span>
+        </div>
+        <div id="powerup-bar"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-actions">
+          <button class="icon-btn" id="btn-mute" title="Sound Toggle" aria-label="Toggle sound">🔊</button>
+          <button class="icon-btn" id="btn-pause" title="Pause" aria-label="Pause game">⏸</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="loc-chip">
+        <span class="loc-dot" id="hud-loc-dot"></span>
+        <span id="hud-loc-name">चित्रकोट जलप्रपात</span>
+      </div>
+      <div class="hint-chip" id="hint-chip">← → लेन · ↑ / Space कूदें · ↓ झुकें</div>
+    </div>
+  </div>
+
+  <!-- Zone transition banner -->
+  <div id="zone-banner">
+    <div class="z-kicker" id="zb-kicker">छत्तीसगढ़ यात्रा</div>
+    <div class="z-hi" id="zb-hi">चित्रकोट जलप्रपात</div>
+    <div class="z-sub" id="zb-sub">Chitrakote Falls · Bastar</div>
+  </div>
+
+  <!-- Floating action toast -->
+  <div id="toast"></div>
+
+  <!-- Start Screen -->
+  <div class="overlay" id="screen-start">
+    <div class="card">
+      <div class="brand-kicker">धान का कटोरा · 3D Endless Runner</div>
+      <h1 class="title">छत्तीसगढ़ रन</h1>
+      <p class="subtitle">Chhattisgarh Run · बस्तर से सरगुजा तक भागो!</p>
+      <div class="tribal-divider"></div>
+
+      <div class="zone-picker-label">शुरुआती लोकेशन चुनें (Choose Starting Location):</div>
+      <div class="zone-grid" id="zone-grid"></div>
+
+      <button class="cta-btn" id="btn-play">▶ दौड़ शुरू करें (PLAY)</button>
+
+      <div class="best-row">
+        <span>सर्वश्रेष्ठ (Best): <strong id="start-best">0</strong></span>
+        <span>कुल मुद्रा (Coins): <strong id="start-total-coins">0</strong></span>
+      </div>
+
+      <div class="controls-grid">
+        <span><span class="key-cap">←</span><span class="key-cap">→</span> लेन</span>
+        <span><span class="key-cap">↑</span><span class="key-cap">Space</span> कूद</span>
+        <span><span class="key-cap">↓</span> स्लाइड</span>
+        <span>📱 स्वाइप भी काम करता है</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Screen -->
+  <div class="overlay hidden" id="screen-pause">
+    <div class="card" style="max-width: 340px;">
+      <div class="brand-kicker">विराम</div>
+      <h1 class="title" style="font-size: 30px;">PAUSED</h1>
+      <div class="tribal-divider"></div>
+      <button class="cta-btn" id="btn-resume">▶ जारी रखें (Resume)</button>
+      <button class="sec-btn" id="btn-restart-pause">↻ फिर से खेलें (Restart)</button>
+      <button class="sec-btn" id="btn-home-pause">⌂ मुख्य मेनू (Locations)</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="overlay hidden" id="screen-over">
+    <div class="card" style="max-width: 400px;">
+      <div id="new-best-badge" class="new-best-tag hidden">★ नया रिकॉर्ड! New Best</div>
+      <div class="brand-kicker" id="over-reason">वन-रक्षक ने पकड़ लिया!</div>
+      <h1 class="title" style="font-size: 32px;">यात्रा समाप्त</h1>
+      <p class="subtitle" id="over-zone">चित्रकोट जलप्रपात पर</p>
+      <div class="tribal-divider"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="sv" id="over-score">0</div>
+          <div class="sl">स्कोर (Score)</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="over-dist">0m</div>
+          <div class="sl">दूरी (Dist)</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="over-coins">0</div>
+          <div class="sl">मुद्रा (Coins)</div>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="btn-retry">↻ फिर से दौड़ें (Play Again)</button>
+      <button class="sec-btn" id="btn-home-over">⌂ लोकेशन बदलें (Menu)</button>
+
+      <div class="best-row">
+        <span>सर्वश्रेष्ठ स्कोर: <strong id="over-best">0</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // 1. CHHATTISGARH LOCATIONS (ZONES)
+  // ============================================================
+  const ZONES = [
+    {
+      id: 'chitrakote',
+      hi: 'चित्रकोट जलप्रपात',
+      en: 'Chitrakote Falls · Bastar',
+      tag: 'भारत का नियाग्रा',
+      dot: '#38bdf8',
+      skyTop: [24, 72, 118],
+      skyMid: [76, 152, 188],
+      skyLow: [232, 224, 196],
+      fog: [176, 214, 214],
+      sun: [255, 244, 200],
+      sunY: 0.25,
+      hillFar: [44, 92, 88],
+      hillNear: [34, 76, 56],
+      groundSide: [44, 96, 58],
+      trackA: [108, 92, 74],
+      trackB: [90, 76, 60],
+      trackEdge: [152, 128, 92],
+      railColor: '#6d4423',
+      treeLeaf: '#1e6b3f',
+      treeLeafHi: '#39a35f',
+      treeTrunk: '#4d311c',
+      archColor: '#7c5330',
+      archAccent: '#38bdf8',
+      obsLog: '#6a3e1f',
+      obsStone: '#647074',
+      particle: 'mist',
+      surface: 'wood',
+      isNight: false,
+      landmark: 'waterfall',
+    },
+    {
+      id: 'bhoramdeo',
+      hi: 'भोरमदेव मंदिर',
+      en: 'Bhoramdeo Temple · Kawardha',
+      tag: 'छत्तीसगढ़ का खजुराहो',
+      dot: '#f59e0b',
+      skyTop: [68, 34, 62],
+      skyMid: [188, 86, 48],
+      skyLow: [250, 196, 118],
+      fog: [228, 156, 98],
+      sun: [255, 220, 130],
+      sunY: 0.30,
+      hillFar: [92, 54, 48],
+      hillNear: [68, 42, 34],
+      groundSide: [96, 68, 42],
+      trackA: [164, 112, 72],
+      trackB: [138, 92, 58],
+      trackEdge: [212, 158, 96],
+      railColor: '#8d522c',
+      treeLeaf: '#4a5a26',
+      treeLeafHi: '#788836',
+      treeTrunk: '#52341e',
+      archColor: '#b36b3d',
+      archAccent: '#f5b942',
+      obsLog: '#7a4020',
+      obsStone: '#9e623c',
+      particle: 'diya',
+      surface: 'stone',
+      isNight: false,
+      landmark: 'temple',
+    },
+    {
+      id: 'sirpur',
+      hi: 'सिरपुर धरोहर',
+      en: 'Sirpur Heritage · Mahasamund',
+      tag: 'महानदी का किनारा',
+      dot: '#fb7185',
+      skyTop: [38, 62, 92],
+      skyMid: [122, 138, 148],
+      skyLow: [242, 198, 158],
+      fog: [210, 184, 156],
+      sun: [255, 226, 178],
+      sunY: 0.27,
+      hillFar: [76, 86, 92],
+      hillNear: [58, 72, 62],
+      groundSide: [74, 90, 56],
+      trackA: [148, 86, 66],
+      trackB: [124, 70, 54],
+      trackEdge: [192, 134, 102],
+      railColor: '#8a4636',
+      treeLeaf: '#2f6840',
+      treeLeafHi: '#569458',
+      treeTrunk: '#4d3222',
+      archColor: '#9c4c3a',
+      archAccent: '#fbbf24',
+      obsLog: '#6e3a28',
+      obsStone: '#8c4e40',
+      particle: 'leaf',
+      surface: 'brick',
+      isNight: false,
+      landmark: 'sirpur',
+    },
+    {
+      id: 'mainpat',
+      hi: 'मैनपाट पठार',
+      en: 'Mainpat Plateau · Surguja',
+      tag: 'छत्तीसगढ़ का शिमला',
+      dot: '#34d399',
+      skyTop: [36, 92, 136],
+      skyMid: [118, 180, 212],
+      skyLow: [228, 242, 244],
+      fog: [204, 228, 232],
+      sun: [255, 252, 232],
+      sunY: 0.22,
+      hillFar: [64, 108, 118],
+      hillNear: [44, 96, 78],
+      groundSide: [54, 120, 74],
+      trackA: [122, 116, 102],
+      trackB: [104, 98, 86],
+      trackEdge: [176, 168, 146],
+      railColor: '#5c4c3c',
+      treeLeaf: '#1c5a46',
+      treeLeafHi: '#348c68',
+      treeTrunk: '#463222',
+      archColor: '#b83c32',
+      archAccent: '#fde047',
+      obsLog: '#5f432c',
+      obsStone: '#7b8286',
+      particle: 'cloud',
+      surface: 'stone',
+      isNight: false,
+      landmark: 'mainpat',
+    },
+    {
+      id: 'bastar',
+      hi: 'बस्तर दशहरा उत्सव',
+      en: 'Bastar Dussehra · Danteshwari',
+      tag: 'विश्व प्रसिद्ध महापर्व',
+      dot: '#fb923c',
+      skyTop: [14, 18, 48],
+      skyMid: [42, 30, 72],
+      skyLow: [128, 62, 52],
+      fog: [76, 42, 48],
+      sun: [255, 228, 168],
+      sunY: 0.24,
+      hillFar: [32, 24, 52],
+      hillNear: [28, 20, 38],
+      groundSide: [44, 28, 24],
+      trackA: [78, 56, 46],
+      trackB: [62, 44, 36],
+      trackEdge: [212, 134, 48],
+      railColor: '#7a2e22',
+      treeLeaf: '#26382c',
+      treeLeafHi: '#426044',
+      treeTrunk: '#3a2216',
+      archColor: '#9c2c22',
+      archAccent: '#ffaa22',
+      obsLog: '#5d261c',
+      obsStone: '#6b4238',
+      particle: 'ember',
+      surface: 'festive',
+      isNight: true,
+      landmark: 'rath',
+    },
+  ];
+
+  // ============================================================
+  // 2. AUDIO ENGINE (Web Audio API — zero external files)
+  // ============================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.master = null;
+      this.coinCombo = 0;
+      this.lastCoinTime = 0;
+      this.beatTimer = 0;
+      this.beatStep = 0;
+    }
+
+    init() {
+      try {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') {
+            const p = this.ctx.resume();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.42;
+        this.master.connect(this.ctx.destination);
+      } catch (_) {
+        this.ctx = null;
+      }
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.42, this.ctx.currentTime, 0.03);
+      }
+    }
+
+    playTone(freq, dur, type = 'sine', vol = 0.25, slideTo = null) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now);
+      if (slideTo !== null) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    }
+
+    playNoise(dur, filterFreq = 800, vol = 0.14) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(filterFreq, now);
+      flt.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(this.master);
+      src.start(now);
+    }
+
+    coin() {
+      const now = performance.now();
+      if (now - this.lastCoinTime < 450) this.coinCombo = Math.min(8, this.coinCombo + 1);
+      else this.coinCombo = 0;
+      this.lastCoinTime = now;
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
+      const f = pentatonic[this.coinCombo];
+      this.playTone(f, 0.13, 'triangle', 0.24, f * 1.18);
+      this.playTone(f * 2, 0.09, 'sine', 0.08);
+    }
+
+    jump() {
+      this.playTone(190, 0.20, 'sine', 0.22, 420);
+      this.playNoise(0.12, 900, 0.08);
+    }
+
+    slide() {
+      this.playNoise(0.24, 520, 0.16);
+      this.playTone(210, 0.18, 'triangle', 0.08, 110);
+    }
+
+    step(laneChanged = false) {
+      if (laneChanged) {
+        this.playNoise(0.06, 1100, 0.07);
+      } else {
+        this.playTone(88 + Math.random() * 14, 0.055, 'sine', 0.065, 52);
+      }
+    }
+
+    stumble() {
+      this.playNoise(0.26, 280, 0.34);
+      this.playTone(125, 0.26, 'sawtooth', 0.22, 48);
+    }
+
+    crash() {
+      this.playNoise(0.45, 220, 0.42);
+      this.playTone(110, 0.48, 'sawtooth', 0.28, 32);
+      this.playTone(72, 0.55, 'triangle', 0.24, 28);
+    }
+
+    powerup() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => {
+        setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.2), i * 55);
+      });
+    }
+
+    shieldBreak() {
+      this.playTone(740, 0.28, 'sawtooth', 0.22, 180);
+      this.playNoise(0.25, 2200, 0.22);
+    }
+
+    zoneBell() {
+      // Temple bell (Ghanti) harmonic shimmer
+      this.playTone(392, 1.15, 'sine', 0.22);
+      this.playTone(784, 0.85, 'sine', 0.10);
+      this.playTone(1188, 0.65, 'sine', 0.05);
+      this.playTone(1572, 0.45, 'sine', 0.03);
+    }
+
+    // Subtle Bastar Mandar / Dhol rhythm groove
+    updateBeat(dt, speedFactor, playing) {
+      if (!playing || !this.ctx || this.muted) return;
+      const stepDur = Math.max(0.115, 0.185 - speedFactor * 0.025);
+      this.beatTimer += dt;
+      if (this.beatTimer >= stepDur) {
+        this.beatTimer -= stepDur;
+        const s = this.beatStep % 8;
+        // Dha-ge-na-ti-na-ka-dhi-na style light groove
+        if (s === 0) { this.playTone(92, 0.16, 'sine', 0.14, 58); this.playNoise(0.06, 1400, 0.04); }
+        else if (s === 2) { this.playTone(155, 0.09, 'triangle', 0.065, 110); }
+        else if (s === 3) { this.playNoise(0.05, 1900, 0.045); }
+        else if (s === 4) { this.playTone(104, 0.14, 'sine', 0.11, 62); }
+        else if (s === 6) { this.playTone(168, 0.08, 'triangle', 0.06, 120); this.playNoise(0.045, 2000, 0.035); }
+        else if (s === 7) { this.playTone(130, 0.07, 'sine', 0.05, 85); }
+        this.beatStep++;
+      }
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // ============================================================
+  // 3. COLOR & MATH HELPERS
+  // ============================================================
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const toRGB = (c) => {
+    if (Array.isArray(c)) return c;
+    if (typeof c === 'string' && c.startsWith('#')) {
+      const hex = c.slice(1);
+      const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
+      const n = parseInt(full, 16);
+      if (Number.isFinite(n)) return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    return [128, 128, 128];
+  };
+  const lerpRGB = (c1, c2, t) => {
+    const a = toRGB(c1);
+    const b = toRGB(c2);
+    return [
+      clamp(Math.round(lerp(a[0], b[0], t)), 0, 255),
+      clamp(Math.round(lerp(a[1], b[1], t)), 0, 255),
+      clamp(Math.round(lerp(a[2], b[2], t)), 0, 255),
+    ];
+  };
+  const rgb = (c, a = 1) => {
+    const v = toRGB(c);
+    const r = clamp(Math.round(v[0]), 0, 255);
+    const g = clamp(Math.round(v[1]), 0, 255);
+    const b = clamp(Math.round(v[2]), 0, 255);
+    return a === 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${a})`;
+  };
+  const mixColors = (c1, c2, t, a = 1) => rgb(lerpRGB(c1, c2, t), a);
+  function roundRectPath(x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  // ============================================================
+  // 4. STORAGE
+  // ============================================================
+  const STORE_KEY = 'cg_temple_run_v1';
+  let saveData = { bestScore: 0, totalCoins: 0, bestDist: 0, startZone: 0 };
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) saveData = { ...saveData, ...JSON.parse(raw) };
+  } catch (_) {}
+  function persistSave() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(saveData)); } catch (_) {}
+  }
+
+  // ============================================================
+  // 5. DOM REFERENCES
+  // ============================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const ui = {
+    hud: document.getElementById('hud'),
+    score: document.getElementById('hud-score'),
+    dist: document.getElementById('hud-dist'),
+    coins: document.getElementById('hud-coins'),
+    mult: document.getElementById('hud-mult'),
+    puBar: document.getElementById('powerup-bar'),
+    locDot: document.getElementById('hud-loc-dot'),
+    locName: document.getElementById('hud-loc-name'),
+    hintChip: document.getElementById('hint-chip'),
+    banner: document.getElementById('zone-banner'),
+    zbKicker: document.getElementById('zb-kicker'),
+    zbHi: document.getElementById('zb-hi'),
+    zbSub: document.getElementById('zb-sub'),
+    toast: document.getElementById('toast'),
+    start: document.getElementById('screen-start'),
+    pause: document.getElementById('screen-pause'),
+    over: document.getElementById('screen-over'),
+    zoneGrid: document.getElementById('zone-grid'),
+    startBest: document.getElementById('start-best'),
+    startTotalCoins: document.getElementById('start-total-coins'),
+    btnPlay: document.getElementById('btn-play'),
+    btnPause: document.getElementById('btn-pause'),
+    btnMute: document.getElementById('btn-mute'),
+    btnResume: document.getElementById('btn-resume'),
+    btnRestartPause: document.getElementById('btn-restart-pause'),
+    btnHomePause: document.getElementById('btn-home-pause'),
+    btnRetry: document.getElementById('btn-retry'),
+    btnHomeOver: document.getElementById('btn-home-over'),
+    overReason: document.getElementById('over-reason'),
+    overZone: document.getElementById('over-zone'),
+    overScore: document.getElementById('over-score'),
+    overDist: document.getElementById('over-dist'),
+    overCoins: document.getElementById('over-coins'),
+    overBest: document.getElementById('over-best'),
+    newBestBadge: document.getElementById('new-best-badge'),
+  };
+
+  // Build Zone picker buttons
+  let selectedZoneIdx = clamp(saveData.startZone || 0, 0, ZONES.length - 1);
+  function renderZonePicker() {
+    ui.zoneGrid.innerHTML = '';
+    ZONES.forEach((z, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'zone-btn' + (idx === selectedZoneIdx ? ' active' : '') + (idx === 4 ? ' wide' : '');
+      btn.type = 'button';
+      btn.innerHTML = `
+        <div>
+          <div class="zb-name" style="display:flex;align-items:center;gap:6px;">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${z.dot};box-shadow:0 0 6px ${z.dot};flex-shrink:0;"></span>
+            ${z.hi}
+          </div>
+          <div class="zb-meta">${z.en}</div>
+        </div>
+        ${idx === 4 ? `<span class="zb-meta" style="color:var(--gold);font-weight:700;">रात का उत्सव</span>` : ''}
+      `;
+      btn.addEventListener('click', () => {
+        sfx.init();
+        sfx.playTone(540, 0.08, 'triangle', 0.14);
+        selectedZoneIdx = idx;
+        saveData.startZone = idx;
+        persistSave();
+        // Immediately preview that CG location on the live background canvas!
+        setZoneImmediate(idx);
+        renderZonePicker();
+      });
+      ui.zoneGrid.appendChild(btn);
+    });
+    ui.startBest.textContent = Math.floor(saveData.bestScore).toLocaleString('en-IN');
+    ui.startTotalCoins.textContent = Math.floor(saveData.totalCoins).toLocaleString('en-IN');
+  }
+
+  // ============================================================
+  // 6. CANVAS SIZING & PROJECTION CONSTANTS
+  // ============================================================
+  let W = 1280, H = 720, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const LANE_WIDTH = 1.55;
+  const TRACK_HALF = 2.45;
+  const CAM_Z = 5.4;
+  const CAM_Y = 3.35;
+  const VIEW_DIST = 98;
+  const ZONE_DIST = 420; // meters per CG location before smoothly transitioning
+
+  // ============================================================
+  // 7. GAME STATE
+  // ============================================================
+  let state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+  let time = 0;
+  let lastFrame = performance.now();
+
+  let run = {
+    dist: 0,
+    score: 0,
+    coins: 0,
+    speed: 22,         // world units / sec
+    baseSpeed: 22,
+    maxSpeed: 48,
+    worldOffset: 0,    // scrolling road pattern offset
+    curvePhase: 0,
+    curveTarget: 0,
+    curveAmp: 0,
+    hillPhase: 0,
+    shake: 0,
+    hitStop: 0,
+    flashAlpha: 0,
+    flashColor: '#fff',
+    nextSpawnZ: 28,
+    spawnCount: 0,
+    zoneIdx: 0,
+    prevZoneIdx: 0,
+    zoneBlend: 1,
+    zoneSwitchDist: ZONE_DIST,
+    lastZoneOrder: 0,
+    stepAccum: 0,
+    runPhase: 0,
+    hintHidden: false,
+    failReason: '',
+  };
+
+  let player = {
+    lane: 0,           // -1, 0, 1
+    x: 0,
+    y: 0,
+    vy: 0,
+    jumpVel: 14.8,
+    gravity: 40,
+    jumping: false,
+    sliding: false,
+    slideTimer: 0,
+    stumbleTimer: 0,   // if > 0 when stumbled again -> caught!
+    invulnTimer: 0,
+    tilt: 0,
+    squashY: 1,
+    bufferedJump: 0,
+    bufferedSlide: 0,
+    // Active powerups (seconds remaining)
+    magnet: 0,
+    shield: false,
+    dash: 0,
+    doubleScore: 0,
+  };
+
+  let chaser = {
+    distBehind: 4.5,   // smaller = closer/scarier
+    targetBehind: 4.5,
+    phase: 0,
+    x: 0,
+    caughtAnim: 0,
+  };
+
+  let entities = [];   // obstacles, coins, powerups, arches, props
+  let gaps = [];       // { z, len } bridge gaps
+  let particles = [];  // ambient + burst particles
+  let popups = [];     // floating +coin / event labels
+
+  function setZoneImmediate(idx) {
+    run.zoneIdx = idx;
+    run.prevZoneIdx = idx;
+    run.zoneBlend = 1;
+    ui.locDot.style.background = ZONES[idx].dot;
+    ui.locDot.style.boxShadow = `0 0 8px ${ZONES[idx].dot}`;
+    ui.locName.textContent = ZONES[idx].hi;
+  }
+
+  function getActivePalette() {
+    const a = ZONES[run.prevZoneIdx];
+    const b = ZONES[run.zoneIdx];
+    const t = run.zoneBlend;
+    if (t >= 0.999) return b;
+    return {
+      ...b,
+      skyTop: lerpRGB(a.skyTop, b.skyTop, t),
+      skyMid: lerpRGB(a.skyMid, b.skyMid, t),
+      skyLow: lerpRGB(a.skyLow, b.skyLow, t),
+      fog: lerpRGB(a.fog, b.fog, t),
+      sun: lerpRGB(a.sun, b.sun, t),
+      sunY: lerp(a.sunY, b.sunY, t),
+      hillFar: lerpRGB(a.hillFar, b.hillFar, t),
+      hillNear: lerpRGB(a.hillNear, b.hillNear, t),
+      groundSide: lerpRGB(a.groundSide, b.groundSide, t),
+      trackA: lerpRGB(a.trackA, b.trackA, t),
+      trackB: lerpRGB(a.trackB, b.trackB, t),
+      trackEdge: lerpRGB(a.trackEdge, b.trackEdge, t),
+      isNight: t > 0.5 ? b.isNight : a.isNight,
+    };
+  }
+
+  // Projection with gentle dynamic world curve & hill
+  function getCurve(z) {
+    const d = Math.max(0, z) / VIEW_DIST;
+    return run.curveAmp * d * d * (W < 600 ? 0.55 : 0.85);
+  }
+  function getHill(z) {
+    const d = Math.max(0, z) / VIEW_DIST;
+    return Math.sin(run.hillPhase + z * 0.028) * 1.15 * d;
+  }
+
+  function project(wx, wy, wz) {
+    const dz = wz + CAM_Z;
+    if (dz <= 0.35) return null;
+    const minDim = Math.min(W, H);
+    const fov = clamp(minDim * 0.92, 320, 740);
+    const scale = fov / dz;
+    const horizonY = H * (W < 600 ? 0.39 : 0.37);
+    const camX = player.x * 0.56;
+    const camY = CAM_Y + Math.max(0, player.y * 0.28);
+    const sx = W * 0.5 + (wx - camX + getCurve(wz) * 4.5) * scale;
+    const sy = horizonY + (camY - wy + getHill(wz)) * scale;
+    return { x: sx, y: sy, s: scale, dz };
+  }
+
+  // ============================================================
+  // 8. SPAWNING & WORLD GENERATION
+  // ============================================================
+  function spawnPropRow(z) {
+    const sideJitter = (Math.random() - 0.5) * 0.5;
+    entities.push({ kind: 'prop', x: -TRACK_HALF - 1.9 - Math.random() * 1.5, y: 0, z, variant: Math.random() });
+    entities.push({ kind: 'prop', x: TRACK_HALF + 1.9 + Math.random() * 1.5 + sideJitter, y: 0, z, variant: Math.random() });
+    if (Math.random() < 0.55) {
+      entities.push({ kind: 'prop', x: -TRACK_HALF - 5.2 - Math.random() * 3.0, y: 0, z: z + 2, variant: Math.random() });
+      entities.push({ kind: 'prop', x: TRACK_HALF + 5.2 + Math.random() * 3.0, y: 0, z: z + 2, variant: Math.random() });
+    }
+    // Warm lanterns / diyas lining edges in temple & night festival zones
+    if (Math.random() < 0.65) {
+      entities.push({ kind: 'lamp', x: -TRACK_HALF - 0.32, y: 0, z });
+      entities.push({ kind: 'lamp', x: TRACK_HALF + 0.32, y: 0, z });
+    }
+  }
+
+  function spawnCoinLine(lane, startZ, count, spacing = 3.1, arc = false, yBase = 0.72) {
+    for (let i = 0; i < count; i++) {
+      const t = count > 1 ? i / (count - 1) : 0.5;
+      const y = arc ? yBase + Math.sin(t * Math.PI) * 2.15 : yBase;
+      entities.push({
+        kind: 'coin',
+        lane,
+        x: lane * LANE_WIDTH,
+        y,
+        z: startZ + i * spacing,
+        spin: Math.random() * Math.PI * 2,
+        collected: false,
+      });
+    }
+  }
+
+  function spawnPowerup(lane, z) {
+    const roll = Math.random();
+    let type = 'magnet';
+    if (roll < 0.28) type = 'magnet';
+    else if (roll < 0.55) type = 'shield';
+    else if (roll < 0.80) type = 'double';
+    else type = 'dash';
+    entities.push({ kind: 'powerup', type, lane, x: lane * LANE_WIDTH, y: 1.05, z, collected: false });
+  }
+
+  function spawnPattern(z) {
+    run.spawnCount++;
+    const diff = clamp(run.dist / 1200, 0, 1); // 0 -> 1 difficulty ramp
+    const lanes = [-1, 0, 1];
+    const freeLane = lanes[Math.floor(Math.random() * 3)];
+
+    // Decorative archway every 6 patterns
+    if (run.spawnCount % 6 === 0) {
+      entities.push({ kind: 'arch', x: 0, y: 0, z: z - 4, zone: run.zoneIdx });
+    }
+
+    const r = Math.random();
+
+    if (r < 0.16 && run.dist > 55) {
+      // Bridge Gap! Must jump across
+      const gapLen = lerp(5.0, 6.2, diff);
+      gaps.push({ z, len: gapLen });
+      spawnCoinLine(freeLane, z - 1.5, 4, 2.5, true, 0.9);
+      return gapLen + lerp(16, 12, diff);
+    }
+
+    if (r < 0.34) {
+      // Full-track low fallen log / barricade (jump over)
+      entities.push({ kind: 'low', full: true, lane: 0, x: 0, y: 0, z, hit: false });
+      spawnCoinLine(freeLane, z - 2.6, 3, 2.6, true, 0.85);
+      return lerp(19, 13.5, diff);
+    }
+
+    if (r < 0.52) {
+      // Full-track overhead Torana / sandstone beam (slide under)
+      entities.push({ kind: 'high', full: true, lane: 0, x: 0, y: 0, z, hit: false });
+      spawnCoinLine(freeLane, z - 3, 4, 2.4, false, 0.52);
+      return lerp(19, 13.5, diff);
+    }
+
+    if (r < 0.72) {
+      // 1 or 2 full pillars/boulders blocking lanes + coin guide in free lane
+      const blockCount = (diff > 0.2 && Math.random() < 0.45 + diff * 0.28) ? 2 : 1;
+      const shuffled = [...lanes].sort(() => Math.random() - 0.5);
+      const open = shuffled[0];
+      for (let i = 1; i <= blockCount; i++) {
+        const bl = shuffled[i];
+        entities.push({ kind: 'pillar', lane: bl, x: bl * LANE_WIDTH, y: 0, z, hit: false, variant: Math.random() });
+      }
+      if (Math.random() < 0.85) spawnCoinLine(open, z - 4, 5, 2.6, false, 0.72);
+      if (Math.random() < 0.20) spawnPowerup(open, z + 5.5);
+      return lerp(18, 12.5, diff);
+    }
+
+    if (r < 0.88) {
+      // Mixed combo: 1 pillar, 1 low barrier, 1 open
+      const shuffled = [...lanes].sort(() => Math.random() - 0.5);
+      entities.push({ kind: 'pillar', lane: shuffled[0], x: shuffled[0] * LANE_WIDTH, y: 0, z, hit: false, variant: Math.random() });
+      entities.push({ kind: 'low', full: false, lane: shuffled[1], x: shuffled[1] * LANE_WIDTH, y: 0, z: z + 0.5, hit: false });
+      spawnCoinLine(shuffled[2], z - 3, 4, 2.7, false, 0.72);
+      if (Math.random() < 0.16) spawnPowerup(shuffled[1], z + 4.5);
+      return lerp(18, 13, diff);
+    }
+
+    // Coin weaving slalom + powerup reward
+    const cLane = lanes[Math.floor(Math.random() * 3)];
+    spawnCoinLine(cLane, z - 2, 6, 2.8, false, 0.72);
+    if (Math.random() < 0.35) spawnPowerup(lanes[(cLane + 2) % 3], z + 7);
+    return lerp(17, 13.5, diff);
+  }
+
+  function populateInitialWorld() {
+    entities = [];
+    gaps = [];
+    particles = [];
+    popups = [];
+    for (let z = 6; z <= VIEW_DIST; z += 6.5) {
+      spawnPropRow(z);
+    }
+    // Welcome archway & coin trail!
+    entities.push({ kind: 'arch', x: 0, y: 0, z: 22, zone: run.zoneIdx });
+    spawnCoinLine(0, 14, 5, 2.6, false, 0.72);
+    run.nextSpawnZ = 34;
+  }
+
+  // ============================================================
+  // 9. PARTICLES & TOASTS
+  // ============================================================
+  function emitBurst(x, y, z, color, count = 12, speed = 4) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        world: true,
+        x, y, z,
+        vx: (Math.random() - 0.5) * speed * 1.4,
+        vy: Math.random() * speed + 1.2,
+        vz: (Math.random() - 0.5) * speed,
+        life: 0.4 + Math.random() * 0.4,
+        maxLife: 0.8,
+        size: 3 + Math.random() * 4,
+        color,
+      });
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    ui.toast.textContent = msg;
+    ui.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 1200);
+  }
+
+  let bannerTimer = null;
+  function showZoneBanner(zone) {
+    ui.zbKicker.textContent = zone.tag;
+    ui.zbHi.textContent = zone.hi;
+    ui.zbSub.textContent = zone.en;
+    ui.banner.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => ui.banner.classList.remove('show'), 3200);
+  }
+
+  // ============================================================
+  // 10. CONTROLS (Keyboard + Touch/Pointer Swipe)
+  // ============================================================
+  function moveLane(dir) {
+    if (state !== 'playing') return;
+    const next = clamp(player.lane + dir, -1, 1);
+    if (next !== player.lane) {
+      player.lane = next;
+      player.tilt = dir * 0.34;
+      sfx.step(true);
+    }
+  }
+
+  function doJump() {
+    if (state !== 'playing') return;
+    if (!player.jumping && player.y <= 0.08) {
+      player.jumping = true;
+      player.sliding = false;
+      player.slideTimer = 0;
+      player.vy = player.jumpVel;
+      player.squashY = 1.22;
+      sfx.jump();
+      emitBurst(player.x, 0.1, 0, 'rgba(255,236,190,0.75)', 7, 2.2);
+    } else {
+      player.bufferedJump = 0.16;
+    }
+  }
+
+  function doSlide() {
+    if (state !== 'playing') return;
+    if (player.jumping && player.y > 0.3) {
+      // Fast slam down into slide (just like Temple Run!)
+      player.vy = -26;
+      player.bufferedSlide = 0.25;
+      return;
+    }
+    if (!player.sliding) {
+      player.sliding = true;
+      player.slideTimer = 0.68;
+      player.squashY = 0.56;
+      sfx.slide();
+      emitBurst(player.x, 0.1, 0.2, 'rgba(235,210,165,0.7)', 6, 2.0);
+    } else {
+      player.slideTimer = 0.62;
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key;
+    if (state === 'menu' && (k === 'Enter' || k === ' ')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+    if (state === 'gameover' && (k === 'Enter' || k === ' ')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+    if (k === 'p' || k === 'P' || k === 'Escape') {
+      if (state === 'playing') pauseGame();
+      else if (state === 'paused') resumeGame();
+      return;
+    }
+    if (state !== 'playing') return;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); moveLane(-1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); moveLane(1); }
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') { e.preventDefault(); doJump(); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); doSlide(); }
+  });
+
+  // Pointer / Touch swipe handling
+  let ptrStart = null;
+  let ptrSwiped = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    sfx.init();
+    ptrStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+    ptrSwiped = false;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!ptrStart || ptrSwiped || state !== 'playing') return;
+    const dx = e.clientX - ptrStart.x;
+    const dy = e.clientY - ptrStart.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= 26) {
+      ptrSwiped = true;
+      if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+      else if (dy < 0) doJump();
+      else doSlide();
+      // Allow chained rapid swipe without lifting finger
+      ptrStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+      ptrSwiped = false;
+    }
+  });
+  window.addEventListener('pointerup', () => { ptrStart = null; });
+  window.addEventListener('pointercancel', () => { ptrStart = null; });
+
+  // Buttons
+  ui.btnPlay.addEventListener('click', startGame);
+  ui.btnRetry.addEventListener('click', startGame);
+  ui.btnRestartPause.addEventListener('click', startGame);
+  ui.btnPause.addEventListener('click', () => state === 'playing' ? pauseGame() : null);
+  ui.btnResume.addEventListener('click', resumeGame);
+  ui.btnHomePause.addEventListener('click', goMenu);
+  ui.btnHomeOver.addEventListener('click', goMenu);
+  ui.btnMute.addEventListener('click', () => {
+    sfx.init();
+    sfx.setMuted(!sfx.muted);
+    ui.btnMute.textContent = sfx.muted ? '🔇' : '🔊';
+  });
+
+  // ============================================================
+  // 11. GAME FLOW
+  // ============================================================
+  function startGame() {
+    sfx.init();
+    sfx.zoneBell();
+    state = 'playing';
+
+    run = {
+      dist: 0,
+      score: 0,
+      coins: 0,
+      speed: 23,
+      baseSpeed: 23,
+      maxSpeed: 50,
+      worldOffset: 0,
+      curvePhase: 0,
+      curveTarget: 0,
+      curveAmp: 0,
+      hillPhase: 0,
+      shake: 0,
+      hitStop: 0,
+      flashAlpha: 0,
+      flashColor: '#fff',
+      nextSpawnZ: 34,
+      spawnCount: 0,
+      zoneIdx: selectedZoneIdx,
+      prevZoneIdx: selectedZoneIdx,
+      zoneBlend: 1,
+      zoneSwitchDist: ZONE_DIST,
+      lastZoneOrder: 0,
+      stepAccum: 0,
+      runPhase: 0,
+      hintHidden: false,
+      failReason: '',
+    };
+
+    player = {
+      lane: 0, x: 0, y: 0, vy: 0,
+      jumpVel: 14.8, gravity: 41,
+      jumping: false, sliding: false, slideTimer: 0,
+      stumbleTimer: 0, invulnTimer: 0,
+      tilt: 0, squashY: 1, bufferedJump: 0, bufferedSlide: 0,
+      magnet: 0, shield: false, dash: 0, doubleScore: 0,
+    };
+
+    chaser = { distBehind: 3.0, targetBehind: 3.2, phase: 0, x: 0, caughtAnim: 0 };
+
+    setZoneImmediate(selectedZoneIdx);
+    populateInitialWorld();
+
+    ui.start.classList.add('hidden');
+    ui.pause.classList.add('hidden');
+    ui.over.classList.add('hidden');
+    ui.hud.classList.remove('hidden');
+    ui.hintChip.style.opacity = '1';
+
+    showZoneBanner(ZONES[selectedZoneIdx]);
+  }
+
+  function pauseGame() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    ui.pause.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (state !== 'paused') return;
+    state = 'playing';
+    ui.pause.classList.add('hidden');
+    lastFrame = performance.now();
+  }
+
+  function goMenu() {
+    state = 'menu';
+    ui.hud.classList.add('hidden');
+    ui.pause.classList.add('hidden');
+    ui.over.classList.add('hidden');
+    ui.start.classList.remove('hidden');
+    setZoneImmediate(selectedZoneIdx);
+    populateInitialWorld();
+    renderZonePicker();
+  }
+
+  function triggerGameOver(reason, fell = false) {
+    state = 'gameover';
+    run.failReason = reason;
+    run.shake = 1.0;
+    run.flashAlpha = 0.55;
+    run.flashColor = fell ? '#38bdf8' : '#ff5522';
+    sfx.crash();
+
+    const finalScore = Math.floor(run.score);
+    const isNewBest = finalScore > saveData.bestScore;
+    if (isNewBest) saveData.bestScore = finalScore;
+    if (run.dist > saveData.bestDist) saveData.bestDist = Math.floor(run.dist);
+    saveData.totalCoins += run.coins;
+    persistSave();
+
+    ui.overReason.textContent = reason;
+    ui.overZone.textContent = `${ZONES[run.zoneIdx].hi} (${ZONES[run.zoneIdx].en})`;
+    ui.overScore.textContent = finalScore.toLocaleString('en-IN');
+    ui.overDist.textContent = `${Math.floor(run.dist)}m`;
+    ui.overCoins.textContent = run.coins.toLocaleString('en-IN');
+    ui.overBest.textContent = Math.floor(saveData.bestScore).toLocaleString('en-IN');
+    ui.newBestBadge.classList.toggle('hidden', !isNewBest);
+
+    setTimeout(() => {
+      if (state === 'gameover') {
+        ui.hud.classList.add('hidden');
+        ui.over.classList.remove('hidden');
+      }
+    }, 520);
+  }
+
+  function handleCollision(obs, isStumbleOnly = false) {
+    if (player.invulnTimer > 0) return;
+
+    // Dash smashes right through obstacles for bonus points!
+    if (player.dash > 0) {
+      obs.hit = true;
+      run.score += 50;
+      run.shake = 0.4;
+      emitBurst(obs.x, 1.0, obs.z, '#ffcf5c', 16, 7);
+      showToast('💥 SMASH +50');
+      sfx.stumble();
+      return;
+    }
+
+    // Shield saves from 1 hit!
+    if (player.shield) {
+      player.shield = false;
+      obs.hit = true;
+      player.invulnTimer = 1.2;
+      run.shake = 0.6;
+      run.flashAlpha = 0.35;
+      run.flashColor = '#38bdf8';
+      emitBurst(player.x, 1.2, 0.5, '#67e8f9', 22, 7.5);
+      showToast('🛡 कवच ने बचाया!');
+      sfx.shieldBreak();
+      return;
+    }
+
+    if (isStumbleOnly && player.stumbleTimer <= 0) {
+      obs.hit = true;
+      player.stumbleTimer = 6.5;
+      player.invulnTimer = 0.75;
+      chaser.distBehind = 1.9;
+      chaser.targetBehind = 2.6;
+      run.shake = 0.55;
+      run.hitStop = 0.05;
+      run.flashAlpha = 0.28;
+      run.flashColor = '#ff7a2f';
+      emitBurst(player.x, 0.9, 0.5, '#ffbb66', 12, 5);
+      showToast('⚠ संभलो! रक्षक करीब है!');
+      sfx.stumble();
+      return;
+    }
+
+    obs.hit = true;
+    chaser.distBehind = 0.65;
+    emitBurst(player.x, 1.0, 0.5, '#ff7a2f', 20, 6);
+    triggerGameOver(isStumbleOnly ? 'वन-रक्षक ने पकड़ लिया!' : 'बाधा से टकरा गए!');
+  }
+
+  // ============================================================
+  // 12. UPDATE LOOP
+  // ============================================================
+  function update(dt) {
+    time += dt;
+
+    // Live animated background on menu screen
+    if (state === 'menu') {
+      run.worldOffset += 12 * dt;
+      run.curvePhase += dt * 0.22;
+      run.curveAmp = Math.sin(run.curvePhase) * 0.55;
+      run.hillPhase += dt * 0.25;
+      run.runPhase += dt * 8;
+      for (const e of entities) {
+        e.z -= 12 * dt;
+        if (e.kind === 'coin') e.spin += dt * 4;
+      }
+      entities = entities.filter(e => e.z > -8);
+      // Keep props recycled
+      const farProp = entities.reduce((m, e) => (e.kind === 'prop' && e.z > m ? e.z : m), 0);
+      if (farProp < VIEW_DIST - 6) spawnPropRow(VIEW_DIST);
+      updateAmbientParticles(dt, 12);
+      return;
+    }
+
+    if (state !== 'playing') {
+      if (run.shake > 0) run.shake = Math.max(0, run.shake - dt * 2.5);
+      if (run.flashAlpha > 0) run.flashAlpha = Math.max(0, run.flashAlpha - dt * 1.4);
+      updateBurstParticles(dt);
+      return;
+    }
+
+    if (run.hitStop > 0) {
+      run.hitStop -= dt;
+      return;
+    }
+
+    // Power-up timers
+    if (player.magnet > 0) player.magnet = Math.max(0, player.magnet - dt);
+    if (player.dash > 0) player.dash = Math.max(0, player.dash - dt);
+    if (player.doubleScore > 0) player.doubleScore = Math.max(0, player.doubleScore - dt);
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (player.stumbleTimer > 0) player.stumbleTimer = Math.max(0, player.stumbleTimer - dt);
+
+    // Speed progression
+    const speedBonus = player.dash > 0 ? 18 : 0;
+    run.baseSpeed = clamp(23 + run.dist * 0.0155, 23, run.maxSpeed);
+    const targetSpeed = run.baseSpeed + speedBonus;
+    run.speed = lerp(run.speed, targetSpeed, dt * 3.5);
+
+    const dz = run.speed * dt;
+    run.dist += dz * 0.62;
+    run.worldOffset += dz;
+    const scoreMult = (player.doubleScore > 0 ? 2 : 1) * (player.dash > 0 ? 2 : 1);
+    run.score += dz * 0.9 * scoreMult;
+
+    // Hide hint chip after 70m
+    if (!run.hintHidden && run.dist > 70) {
+      run.hintHidden = true;
+      ui.hintChip.style.opacity = '0';
+    }
+
+    // Dynamic world curves & hills
+    run.curvePhase += dt * 0.28;
+    run.curveTarget = Math.sin(run.curvePhase) * Math.cos(run.curvePhase * 0.43) * 1.15;
+    run.curveAmp = lerp(run.curveAmp, run.curveTarget, dt * 0.8);
+    run.hillPhase += dt * 0.22 * (run.speed / 23);
+
+    // Zone transition every ZONE_DIST meters!
+    if (run.zoneBlend < 1) {
+      run.zoneBlend = Math.min(1, run.zoneBlend + dt * 0.48);
+    }
+    if (run.dist >= run.zoneSwitchDist) {
+      run.zoneSwitchDist += ZONE_DIST;
+      run.prevZoneIdx = run.zoneIdx;
+      run.zoneIdx = (run.zoneIdx + 1) % ZONES.length;
+      run.zoneBlend = 0;
+      const zObj = ZONES[run.zoneIdx];
+      ui.locDot.style.background = zObj.dot;
+      ui.locDot.style.boxShadow = `0 0 8px ${zObj.dot}`;
+      ui.locName.textContent = zObj.hi;
+      showZoneBanner(zObj);
+      sfx.zoneBell();
+      run.score += 100;
+    }
+
+    // Subtle Bastar Mandar beat
+    sfx.updateBeat(dt, (run.speed - 23) / 27, true);
+
+    // Player lateral movement + tilt
+    const targetX = player.lane * LANE_WIDTH;
+    player.x = lerp(player.x, targetX, 1 - Math.exp(-16 * dt));
+    player.tilt = lerp(player.tilt, (targetX - player.x) * 0.14, 1 - Math.exp(-12 * dt));
+    player.squashY = lerp(player.squashY, 1, 1 - Math.exp(-12 * dt));
+
+    // Jump & gravity
+    if (player.bufferedJump > 0) player.bufferedJump -= dt;
+    if (player.bufferedSlide > 0) player.bufferedSlide -= dt;
+
+    if (player.jumping) {
+      player.vy -= player.gravity * dt;
+      player.y += player.vy * dt;
+      if (player.y <= 0) {
+        player.y = 0;
+        player.vy = 0;
+        player.jumping = false;
+        player.squashY = 0.78;
+        emitBurst(player.x, 0.08, 0, 'rgba(235,215,175,0.6)', 5, 1.8);
+        if (player.bufferedSlide > 0) {
+          player.bufferedSlide = 0;
+          doSlide();
+        } else if (player.bufferedJump > 0) {
+          player.bufferedJump = 0;
+          doJump();
+        }
+      }
+    }
+
+    if (player.sliding) {
+      player.slideTimer -= dt;
+      if (player.slideTimer <= 0) {
+        player.sliding = false;
+      }
+    }
+
+    // Footsteps & running animation
+    run.runPhase += dt * (run.speed * 0.56);
+    if (!player.jumping && !player.sliding) {
+      run.stepAccum += dt * (run.speed * 0.24);
+      if (run.stepAccum >= 1) {
+        run.stepAccum -= 1;
+        sfx.step(false);
+        if (Math.random() < 0.75) {
+          particles.push({
+            world: true,
+            x: player.x + (Math.random() - 0.5) * 0.35,
+            y: 0.08,
+            z: 0.15,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: 0.6 + Math.random() * 0.7,
+            vz: -2.2,
+            life: 0.28,
+            maxLife: 0.28,
+            size: 3.5,
+            color: ZONES[run.zoneIdx].id === 'chitrakote' ? 'rgba(200,240,255,0.55)' : 'rgba(215,180,125,0.45)',
+          });
+        }
+      }
+    }
+
+    // Chaser follows smoothly behind
+    if (player.stumbleTimer <= 0) chaser.targetBehind = lerp(chaser.targetBehind, 5.2, dt * 0.25);
+    if (player.dash > 0) chaser.targetBehind = 8.5;
+    chaser.distBehind = lerp(chaser.distBehind, chaser.targetBehind, 1 - Math.exp(-3.5 * dt));
+    chaser.x = lerp(chaser.x, player.x, 1 - Math.exp(-6.5 * dt));
+    chaser.phase += dt * (run.speed * 0.52);
+
+    // Move gaps & check falling in gap
+    for (const g of gaps) {
+      g.z -= dz;
+      const start = g.z;
+      const end = g.z + g.len;
+      // If player center is squarely inside the gap and not jumping/dashing
+      if (start < -0.55 && end > 0.75 && player.y < 0.28 && player.dash <= 0 && player.invulnTimer <= 0) {
+        if (player.shield) {
+          player.shield = false;
+          player.y = 0.2;
+          player.vy = 13.5;
+          player.jumping = true;
+          player.invulnTimer = 0.9;
+          sfx.shieldBreak();
+          showToast('🛡 कवच ने खाई से बचाया!');
+        } else {
+          player.vy = -12;
+          triggerGameOver('खाई में गिर गए!', true);
+          return;
+        }
+      }
+    }
+    gaps = gaps.filter(g => g.z + g.len > -12);
+
+    // Spawn new obstacles ahead
+    run.nextSpawnZ -= dz;
+    while (run.nextSpawnZ < VIEW_DIST) {
+      const gapSpace = spawnPattern(run.nextSpawnZ);
+      run.nextSpawnZ += gapSpace;
+    }
+
+    // Spawn side props continuously
+    let farProp = 0;
+    for (const e of entities) {
+      if (e.kind === 'prop' && e.z > farProp) farProp = e.z;
+    }
+    if (farProp < VIEW_DIST - 6) spawnPropRow(VIEW_DIST);
+
+    // Move entities & check collisions
+    for (const e of entities) {
+      e.z -= dz;
+
+      if (e.kind === 'coin' && !e.collected) {
+        e.spin += dt * 4.5;
+        // Magnet pull
+        if (player.magnet > 0 && e.z > -1.5 && e.z < 18) {
+          const pull = 1 - Math.exp(-13 * dt);
+          e.x = lerp(e.x, player.x, pull);
+          e.y = lerp(e.y, player.y + 1.0, pull);
+          e.z = lerp(e.z, 0, pull * 0.45);
+        }
+        const dx = Math.abs(e.x - player.x);
+        const dy = Math.abs(e.y - (player.y + (player.sliding ? 0.5 : 1.0)));
+        const dzC = Math.abs(e.z);
+        if (dzC < 1.25 && dx < 0.95 && dy < 1.35) {
+          e.collected = true;
+          run.coins++;
+          run.score += 10 * scoreMult;
+          sfx.coin();
+          emitBurst(e.x, e.y, e.z, '#fde047', 4, 2.5);
+        }
+      }
+
+      if (e.kind === 'powerup' && !e.collected) {
+        if (Math.abs(e.z) < 1.3 && Math.abs(e.x - player.x) < 1.05 && Math.abs(e.y - (player.y + 1.0)) < 1.6) {
+          e.collected = true;
+          sfx.powerup();
+          run.score += 40;
+          emitBurst(e.x, e.y, e.z, '#fff', 14, 5.5);
+          if (e.type === 'magnet') { player.magnet = 11; showToast('🧲 चुंबक सक्रिय!'); }
+          else if (e.type === 'shield') { player.shield = true; showToast('🛡 दंतेश्वरी कवच!'); }
+          else if (e.type === 'double') { player.doubleScore = 12; showToast('✨ 2× स्कोर सक्रिय!'); }
+          else if (e.type === 'dash') { player.dash = 4.6; run.shake = 0.25; showToast('🔥 महा-रफ़्तार डैश!'); }
+        }
+      }
+
+      // Obstacle collisions
+      if ((e.kind === 'pillar' || e.kind === 'low' || e.kind === 'high') && !e.hit) {
+        const hitZ = Math.abs(e.z) < 0.85;
+        if (!hitZ) continue;
+
+        if (e.kind === 'pillar') {
+          const dx = Math.abs(e.x - player.x);
+          if (dx < 0.72) {
+            handleCollision(e, false);
+          } else if (dx < 1.08 && e.z < 0.2) {
+            // Side graze = stumble!
+            handleCollision(e, true);
+          }
+        } else if (e.kind === 'low') {
+          const inLane = e.full ? true : Math.abs(e.x - player.x) < 0.85;
+          if (inLane && player.y < 0.85) {
+            // Grazing top trips player (stumble), hitting dead-on low if already stumbled catches!
+            handleCollision(e, true);
+          }
+        } else if (e.kind === 'high') {
+          const inLane = e.full ? true : Math.abs(e.x - player.x) < 0.85;
+          if (inLane && !player.sliding && player.y < 1.55) {
+            handleCollision(e, false);
+          }
+        }
+      }
+    }
+
+    entities = entities.filter(e => e.z > -10 && !e.collected);
+
+    // Decay screen shake & flash
+    run.shake = Math.max(0, run.shake - dt * 2.8);
+    run.flashAlpha = Math.max(0, run.flashAlpha - dt * 2.2);
+
+    updateAmbientParticles(dt, run.speed);
+    updateBurstParticles(dt);
+    updateHUD();
+  }
+
+  function updateAmbientParticles(dt, speed) {
+    const z = ZONES[run.zoneIdx];
+    const spawnChance = z.particle === 'mist' ? 0.55 : z.particle === 'ember' ? 0.45 : 0.28;
+    if (particles.length < 75 && Math.random() < spawnChance) {
+      particles.push({
+        world: false,
+        x: Math.random() * W,
+        y: z.particle === 'ember' ? H * (0.45 + Math.random() * 0.55) : Math.random() * H * 0.75,
+        vx: (Math.random() - 0.5) * (z.particle === 'mist' ? 50 : 28),
+        vy: z.particle === 'ember' || z.particle === 'diya' ? -(28 + Math.random() * 44) : (12 + Math.random() * 24),
+        life: 1.5 + Math.random() * 2.0,
+        maxLife: 3.5,
+        size: z.particle === 'cloud' ? 18 + Math.random() * 22 : z.particle === 'mist' ? 6 + Math.random() * 8 : 2 + Math.random() * 3,
+        kind: z.particle,
+      });
+    }
+    for (const p of particles) {
+      if (!p.world) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+      }
+    }
+  }
+
+  function updateBurstParticles(dt) {
+    for (const p of particles) {
+      if (p.world) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy -= 9.5 * dt;
+        p.z += p.vz * dt;
+        p.life -= dt;
+      }
+    }
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function updateHUD() {
+    ui.score.textContent = Math.floor(run.score).toLocaleString('en-IN');
+    ui.dist.textContent = Math.floor(run.dist);
+    ui.coins.textContent = run.coins;
+    const mult = (player.doubleScore > 0 ? 2 : 1) * (player.dash > 0 ? 2 : 1);
+    if (mult > 1) {
+      ui.mult.textContent = `${mult}×`;
+      ui.mult.classList.remove('hidden');
+    } else {
+      ui.mult.classList.add('hidden');
+    }
+
+    // Active powerup chips
+    let html = '';
+    if (player.magnet > 0) {
+      html += `<div class="pu-chip"><span>🧲</span><div class="pu-track"><div class="pu-fill" style="width:${(player.magnet / 11) * 100}%;background:#f59e0b;"></div></div></div>`;
+    }
+    if (player.doubleScore > 0) {
+      html += `<div class="pu-chip"><span>2×</span><div class="pu-track"><div class="pu-fill" style="width:${(player.doubleScore / 12) * 100}%;background:#a78bfa;"></div></div></div>`;
+    }
+    if (player.dash > 0) {
+      html += `<div class="pu-chip"><span>🔥</span><div class="pu-track"><div class="pu-fill" style="width:${(player.dash / 4.6) * 100}%;background:#ff6b35;"></div></div></div>`;
+    }
+    if (player.shield) {
+      html += `<div class="pu-chip" style="border-color:rgba(56,189,248,0.65);"><span>🛡</span><span style="color:#67e8f9;font-size:11px;">कवच तैयार</span></div>`;
+    }
+    ui.puBar.innerHTML = html;
+  }
+
+  // ============================================================
+  // 13. RENDERING ENGINE (Painter's algorithm 3D perspective)
+  // ============================================================
+  function drawSkyAndLandmarks(pal) {
+    const horizonY = H * (W < 600 ? 0.39 : 0.37) + Math.sin(run.hillPhase) * 6;
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 40);
+    sky.addColorStop(0, rgb(pal.skyTop));
+    sky.addColorStop(0.55, rgb(pal.skyMid));
+    sky.addColorStop(1, rgb(pal.skyLow));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 50);
+
+    // Stars at night (Bastar Dussehra)
+    if (pal.isNight) {
+      ctx.fillStyle = 'rgba(255, 245, 210, 0.72)';
+      for (let i = 0; i < 42; i++) {
+        const sx = ((i * 197 + 43) % 1000) / 1000 * W;
+        const sy = ((i * 131 + 19) % 1000) / 1000 * (horizonY * 0.8);
+        const tw = 0.6 + Math.sin(time * 2 + i) * 0.4;
+        ctx.globalAlpha = tw * 0.8;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Sun or Moon glow
+    const sunX = W * 0.5 + run.curveAmp * 28;
+    const sunY = H * pal.sunY;
+    const sunR = Math.min(W, H) * (pal.isNight ? 0.06 : 0.085);
+    const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 3.1);
+    halo.addColorStop(0, rgb(pal.sun, 0.92));
+    halo.addColorStop(0.32, rgb(pal.sun, 0.34));
+    halo.addColorStop(1, rgb(pal.sun, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = rgb(pal.sun, 0.96);
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Far hills (Maikal / Bastar ridges)
+    const parallax = -player.x * 8 - run.curveAmp * 26;
+    ctx.fillStyle = rgb(pal.hillFar);
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 12);
+    for (let x = 0; x <= W + 40; x += 40) {
+      const h = Math.sin((x - parallax * 0.4) * 0.0045) * 42 + Math.cos((x - parallax * 0.25) * 0.011) * 20;
+      ctx.lineTo(x, horizonY - 26 - h);
+    }
+    ctx.lineTo(W, horizonY + 30);
+    ctx.closePath();
+    ctx.fill();
+
+    // Iconic CG Landmark Silhouette on the horizon!
+    const lm = ZONES[run.zoneIdx].landmark;
+    ctx.save();
+    const cx = W * 0.5 + parallax * 0.5;
+    if (lm === 'waterfall') {
+      // Chitrakote horseshoe basalt cliffs + roaring white-blue waterfall curtain!
+      const wfW = Math.min(W * 0.68, 560);
+      const wfH = Math.min(H * 0.16, 118);
+      ctx.fillStyle = 'rgba(42, 58, 62, 0.92)';
+      ctx.fillRect(cx - wfW * 0.56, horizonY - wfH, wfW * 1.12, wfH + 22);
+      // Water curtain stripes
+      const wg = ctx.createLinearGradient(0, horizonY - wfH, 0, horizonY + 10);
+      wg.addColorStop(0, 'rgba(210, 244, 255, 0.88)');
+      wg.addColorStop(0.7, 'rgba(130, 210, 232, 0.72)');
+      wg.addColorStop(1, 'rgba(240, 252, 255, 0.92)');
+      ctx.fillStyle = wg;
+      const streams = 14;
+      for (let i = 0; i < streams; i++) {
+        const sx = cx - wfW * 0.48 + (i / (streams - 1)) * wfW * 0.96;
+        const sw = 10 + Math.sin(i * 2.4) * 4;
+        const drop = (time * 38 + i * 17) % wfH;
+        ctx.globalAlpha = 0.65 + (i % 2) * 0.2;
+        ctx.fillRect(sx - sw * 0.5, horizonY - wfH + 4, sw, wfH);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(sx - sw * 0.22, horizonY - wfH + drop * 0.65, sw * 0.44, 22);
+        ctx.fillStyle = wg;
+      }
+      ctx.globalAlpha = 1;
+      // Mist puffs at base of waterfall
+      for (let i = 0; i < 8; i++) {
+        const mx = cx - wfW * 0.45 + i * (wfW * 0.13) + Math.sin(time + i) * 10;
+        ctx.fillStyle = 'rgba(235, 250, 255, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(mx, horizonY + 6, 38, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (lm === 'temple') {
+      // Bhoramdeo Nagara-style carved temple Shikhara spires
+      ctx.fillStyle = 'rgba(72, 36, 28, 0.92)';
+      const drawShikhara = (ox, w, h) => {
+        ctx.beginPath();
+        ctx.moveTo(ox - w * 0.5, horizonY + 8);
+        ctx.lineTo(ox - w * 0.46, horizonY - h * 0.35);
+        ctx.quadraticCurveTo(ox - w * 0.34, horizonY - h * 0.85, ox - w * 0.1, horizonY - h);
+        ctx.lineTo(ox + w * 0.1, horizonY - h);
+        ctx.quadraticCurveTo(ox + w * 0.34, horizonY - h * 0.85, ox + w * 0.46, horizonY - h * 0.35);
+        ctx.lineTo(ox + w * 0.5, horizonY + 8);
+        ctx.closePath();
+        ctx.fill();
+        // Amalaka & Kalasha finial
+        ctx.beginPath();
+        ctx.ellipse(ox, horizonY - h - 4, w * 0.12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(ox - 2.5, horizonY - h - 6);
+        ctx.lineTo(ox, horizonY - h - 18);
+        ctx.lineTo(ox + 2.5, horizonY - h - 6);
+        ctx.fill();
+        // Flag fluttering on spire
+        ctx.fillStyle = '#ff6b1a';
+        ctx.beginPath();
+        ctx.moveTo(ox, horizonY - h - 18);
+        ctx.lineTo(ox + 16 + Math.sin(time * 5) * 3, horizonY - h - 13);
+        ctx.lineTo(ox, horizonY - h - 8);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(72, 36, 28, 0.92)';
+      };
+      drawShikhara(cx - 110, 62, 108);
+      drawShikhara(cx - 46, 36, 62);
+      drawShikhara(cx + 106, 52, 92);
+      drawShikhara(cx + 50, 32, 54);
+    } else if (lm === 'sirpur') {
+      // Sirpur Laxman red-brick stepped tower + Mahanadi river shimmer
+      ctx.fillStyle = 'rgba(116, 54, 42, 0.9)';
+      const drawBrickTower = (ox, baseW, h) => {
+        const tiers = 5;
+        for (let i = 0; i < tiers; i++) {
+          const tw = baseW * (1 - i * 0.14);
+          const ty = horizonY - (i + 1) * (h / tiers);
+          ctx.fillRect(ox - tw * 0.5, ty, tw, h / tiers + 4);
+        }
+      };
+      drawBrickTower(cx - 125, 68, 96);
+      drawBrickTower(cx + 122, 46, 64);
+      // Golden river glint
+      ctx.fillStyle = 'rgba(255, 210, 150, 0.35)';
+      ctx.fillRect(0, horizonY - 2, W, 8);
+    } else if (lm === 'mainpat') {
+      // Mainpat rolling misty plateau & golden-roofed Tibetan Monastery
+      ctx.fillStyle = 'rgba(42, 76, 66, 0.85)';
+      ctx.fillRect(cx - 150, horizonY - 46, 98, 52);
+      ctx.fillStyle = 'rgba(168, 50, 42, 0.92)';
+      ctx.fillRect(cx - 142, horizonY - 58, 82, 14);
+      ctx.fillStyle = '#f5b942';
+      ctx.beginPath();
+      ctx.moveTo(cx - 150, horizonY - 58);
+      ctx.lineTo(cx - 101, horizonY - 76);
+      ctx.lineTo(cx - 52, horizonY - 58);
+      ctx.closePath();
+      ctx.fill();
+      // Distant prayer flags string
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.2;
+      const flagColors = ['#3b82f6', '#ffffff', '#ef4444', '#22c55e', '#facc15'];
+      for (let i = 0; i < 12; i++) {
+        const fx = cx + 40 + i * 16;
+        const fy = horizonY - 48 + Math.sin(i * 0.5) * 8;
+        ctx.fillStyle = flagColors[i % flagColors.length];
+        ctx.fillRect(fx, fy, 11, 13);
+      }
+    } else if (lm === 'rath') {
+      // Towering Bastar Dussehra Rath (Wooden Chariot) lit by warm torches
+      const drawRath = (ox) => {
+        ctx.fillStyle = 'rgba(62, 24, 22, 0.95)';
+        ctx.fillRect(ox - 42, horizonY - 122, 84, 126);
+        // Painted golden tiers
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.82)';
+        for (let i = 0; i < 5; i++) {
+          const w = 88 - i * 12;
+          ctx.fillRect(ox - w * 0.5, horizonY - 38 - i * 22, w, 7);
+        }
+        // Chariot roof dome & orange pennant
+        ctx.fillStyle = '#c83e2b';
+        ctx.beginPath();
+        ctx.moveTo(ox - 34, horizonY - 122);
+        ctx.lineTo(ox, horizonY - 156);
+        ctx.lineTo(ox + 34, horizonY - 122);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffb830';
+        ctx.beginPath();
+        ctx.arc(ox, horizonY - 158, 6, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawRath(cx - 140);
+      drawRath(cx + 145);
+      // Floating sky lanterns (akashdeep)
+      for (let i = 0; i < 10; i++) {
+        const lx = ((i * 173 + time * 10) % W);
+        const ly = horizonY - 40 - ((i * 41 + time * 12) % 130);
+        const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
+        lg.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
+        lg.addColorStop(1, 'rgba(255, 120, 30, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Near lush treeline silhouette
+    ctx.fillStyle = rgb(pal.hillNear);
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 26);
+    for (let x = 0; x <= W + 28; x += 28) {
+      const h = Math.sin((x - parallax) * 0.015) * 14 + Math.cos((x - parallax) * 0.04) * 9;
+      ctx.lineTo(x, horizonY - 6 - h);
+    }
+    ctx.lineTo(W, horizonY + 40);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ground base plane beneath horizon
+    const grd = ctx.createLinearGradient(0, horizonY, 0, H);
+    grd.addColorStop(0, rgb(pal.fog));
+    grd.addColorStop(0.22, rgb(pal.groundSide));
+    grd.addColorStop(1, mixColors(pal.groundSide, [10, 12, 8], 0.42));
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+  }
+
+  function isInGap(z) {
+    for (const g of gaps) {
+      if (z >= g.z && z <= g.z + g.len) return true;
+    }
+    return false;
+  }
+
+  function drawTrack(pal) {
+    const segLen = 2.6;
+    const totalSegs = Math.ceil(VIEW_DIST / segLen) + 2;
+    const scroll = run.worldOffset % (segLen * 2);
+
+    for (let i = totalSegs; i >= 0; i--) {
+      const z1 = i * segLen - scroll;
+      const z2 = z1 + segLen;
+      if (z2 <= 0) continue;
+
+      const zMid = (z1 + z2) * 0.5;
+      const fogT = clamp(zMid / VIEW_DIST, 0, 1);
+      const isAlt = Math.floor((z1 + run.worldOffset) / segLen) % 2 === 0;
+
+      const pL1 = project(-TRACK_HALF, 0, Math.max(z1, -CAM_Z + 0.5));
+      const pR1 = project(TRACK_HALF, 0, Math.max(z1, -CAM_Z + 0.5));
+      const pL2 = project(-TRACK_HALF, 0, z2);
+      const pR2 = project(TRACK_HALF, 0, z2);
+      if (!pL1 || !pR1 || !pL2 || !pR2) continue;
+
+      if (isInGap(zMid)) {
+        // Dark roaring river chasm below!
+        ctx.fillStyle = pal.id === 'chitrakote' ? 'rgba(22, 84, 112, 0.92)' : 'rgba(14, 10, 8, 0.94)';
+        ctx.beginPath();
+        ctx.moveTo(pL1.x, pL1.y);
+        ctx.lineTo(pR1.x, pR1.y);
+        ctx.lineTo(pR2.x, pR2.y);
+        ctx.lineTo(pL2.x, pL2.y);
+        ctx.closePath();
+        ctx.fill();
+        if (pal.id === 'chitrakote') {
+          ctx.fillStyle = 'rgba(205, 245, 255, 0.25)';
+          ctx.fillRect((pL1.x + pR1.x) * 0.5 - (pR1.x - pL1.x) * 0.35, (pL1.y + pL2.y) * 0.5, (pR1.x - pL1.x) * 0.7, 3);
+        }
+        continue;
+      }
+
+      // Main stone/wood track quad
+      const baseTrack = isAlt ? pal.trackA : pal.trackB;
+      ctx.fillStyle = mixColors(baseTrack, pal.fog, fogT * 0.72);
+      ctx.beginPath();
+      ctx.moveTo(pL1.x, pL1.y);
+      ctx.lineTo(pR1.x, pR1.y);
+      ctx.lineTo(pR2.x, pR2.y);
+      ctx.lineTo(pL2.x, pL2.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle carved lane divider lines
+      for (const lx of [-LANE_WIDTH * 0.5, LANE_WIDTH * 0.5]) {
+        const d1 = project(lx, 0.01, Math.max(z1, -CAM_Z + 0.5));
+        const d2 = project(lx, 0.01, z2);
+        if (d1 && d2) {
+          ctx.strokeStyle = mixColors([255, 232, 185], pal.fog, fogT, isAlt ? 0.22 : 0.08);
+          ctx.lineWidth = Math.max(1, d1.s * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(d1.x, d1.y);
+          ctx.lineTo(d2.x, d2.y);
+          ctx.stroke();
+        }
+      }
+
+      // Raised stone/wooden track curbs on left & right
+      const edgeW = 0.26;
+      for (const side of [-1, 1]) {
+        const e1a = project(side * TRACK_HALF, 0.22, Math.max(z1, -CAM_Z + 0.5));
+        const e1b = project(side * (TRACK_HALF + edgeW), 0.22, Math.max(z1, -CAM_Z + 0.5));
+        const e2a = project(side * TRACK_HALF, 0.22, z2);
+        const e2b = project(side * (TRACK_HALF + edgeW), 0.22, z2);
+        const b1 = project(side * TRACK_HALF, 0, Math.max(z1, -CAM_Z + 0.5));
+        const b2 = project(side * TRACK_HALF, 0, z2);
+        if (e1a && e1b && e2a && e2b && b1 && b2) {
+          ctx.fillStyle = mixColors(pal.trackEdge, pal.fog, fogT * 0.72);
+          ctx.beginPath();
+          ctx.moveTo(e1a.x, e1a.y);
+          ctx.lineTo(e1b.x, e1b.y);
+          ctx.lineTo(e2b.x, e2b.y);
+          ctx.lineTo(e2a.x, e2a.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // Inner curb vertical face
+          ctx.fillStyle = mixColors(baseTrack, [12, 8, 5], 0.45);
+          ctx.beginPath();
+          ctx.moveTo(b1.x, b1.y);
+          ctx.lineTo(e1a.x, e1a.y);
+          ctx.lineTo(e2a.x, e2a.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  function drawEntity(e, pal) {
+    const fogT = clamp(e.z / VIEW_DIST, 0, 1);
+    const p = project(e.x, e.y, e.z);
+    if (!p) return;
+
+    if (e.kind === 'prop') {
+      // Lush Sal / Banyan / Pine trees framing the path
+      const trunkH = 3.2 + e.variant * 2.2;
+      const top = project(e.x, trunkH, e.z);
+      if (!top) return;
+      const w = Math.max(2, p.s * (0.28 + e.variant * 0.14));
+      ctx.globalAlpha = clamp(1 - fogT * 0.82, 0.15, 1);
+
+      // Trunk
+      ctx.fillStyle = pal.treeTrunk;
+      ctx.beginPath();
+      ctx.moveTo(p.x - w, p.y);
+      ctx.lineTo(p.x + w, p.y);
+      ctx.lineTo(top.x + w * 0.55, top.y);
+      ctx.lineTo(top.x - w * 0.55, top.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Multi-puff canopy
+      const r = p.s * (1.55 + e.variant * 0.65);
+      ctx.fillStyle = pal.treeLeaf;
+      ctx.beginPath();
+      ctx.arc(top.x, top.y - r * 0.18, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.treeLeafHi;
+      ctx.beginPath();
+      ctx.arc(top.x - r * 0.25, top.y - r * 0.42, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (e.kind === 'lamp') {
+      const top = project(e.x, 1.45, e.z);
+      if (!top) return;
+      const pw = Math.max(1.5, p.s * 0.12);
+      ctx.fillStyle = pal.railColor;
+      ctx.fillRect(p.x - pw, top.y, pw * 2, p.y - top.y);
+      // Warm diya / torch glow
+      const flicker = 0.82 + Math.sin(time * 9 + e.z) * 0.18;
+      const gr = p.s * (pal.isNight ? 0.68 : 0.38) * flicker;
+      const lg = ctx.createRadialGradient(top.x, top.y - 2, 1, top.x, top.y - 2, Math.max(2, gr));
+      lg.addColorStop(0, 'rgba(255, 240, 170, 0.95)');
+      lg.addColorStop(0.4, 'rgba(255, 145, 35, 0.42)');
+      lg.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(top.x, top.y - 2, Math.max(2, gr), 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    if (e.kind === 'arch') {
+      const L = project(-TRACK_HALF - 0.15, 0, e.z);
+      const R = project(TRACK_HALF + 0.15, 0, e.z);
+      const Lt = project(-TRACK_HALF - 0.15, 4.9, e.z);
+      const Rt = project(TRACK_HALF + 0.15, 4.9, e.z);
+      if (!L || !R || !Lt || !Rt) return;
+      const pw = Math.max(4, L.s * 0.52);
+      ctx.globalAlpha = clamp(1 - fogT * 0.72, 0.2, 1);
+
+      // Left & Right carved pillars
+      ctx.fillStyle = pal.archColor;
+      ctx.fillRect(L.x - pw * 0.5, Lt.y, pw, L.y - Lt.y);
+      ctx.fillRect(R.x - pw * 0.5, Rt.y, pw, R.y - Rt.y);
+
+      // Top lintel beam (traditional CG Torana gate)
+      const beamH = Math.max(6, L.s * 0.85);
+      ctx.fillRect(Lt.x - pw * 0.7, Lt.y - beamH * 0.5, (Rt.x - Lt.x) + pw * 1.4, beamH);
+
+      // Accent gold/marigold trim
+      ctx.fillStyle = pal.archAccent;
+      ctx.fillRect(Lt.x - pw * 0.55, Lt.y - beamH * 0.1, (Rt.x - Lt.x) + pw * 1.1, Math.max(2, beamH * 0.26));
+
+      // Hanging marigold / prayer triangles
+      const flags = 9;
+      for (let i = 0; i < flags; i++) {
+        const t = (i + 0.5) / flags;
+        const fx = lerp(Lt.x + pw * 0.4, Rt.x - pw * 0.4, t);
+        const fy = Lt.y + beamH * 0.5;
+        ctx.fillStyle = i % 2 === 0 ? '#ff9d1c' : '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(fx - L.s * 0.16, fy);
+        ctx.lineTo(fx + L.s * 0.16, fy);
+        ctx.lineTo(fx, fy + L.s * 0.42);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (e.kind === 'coin') {
+      const gnd = project(e.x, 0.03, e.z);
+      if (gnd) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(gnd.x, gnd.y, Math.max(2, gnd.s * 0.26), Math.max(1, gnd.s * 0.08), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const r = Math.max(4, p.s * 0.34);
+      const bob = Math.sin(time * 5 + e.spin) * r * 0.16;
+      const sx = Math.max(0.22, Math.abs(Math.cos(e.spin)));
+
+      ctx.save();
+      ctx.translate(p.x, p.y + bob);
+      ctx.scale(sx, 1);
+      // Outer rim
+      ctx.fillStyle = '#c97f17';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      // Gold face
+      ctx.fillStyle = '#ffd55a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Shine
+      ctx.fillStyle = '#fff9d6';
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, -r * 0.25, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (e.kind === 'powerup') {
+      const r = Math.max(7, p.s * 0.56);
+      const bob = Math.sin(time * 4.5 + e.z) * r * 0.2;
+      const cols = {
+        magnet: ['#f59e0b', '#fef08a', '🧲'],
+        shield: ['#06b6d4', '#cffafe', '🛡'],
+        double: ['#8b5cf6', '#ede9fe', '2×'],
+        dash: ['#f97316', '#ffedd5', '🔥'],
+      };
+      const [c1, c2, sym] = cols[e.type];
+      const gg = ctx.createRadialGradient(p.x, p.y + bob, r * 0.2, p.x, p.y + bob, r * 1.9);
+      gg.addColorStop(0, c2);
+      gg.addColorStop(0.5, c1);
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + bob, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = c1;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + bob, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = `900 ${Math.max(11, Math.round(r * 0.95))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sym, p.x, p.y + bob + 1);
+      return;
+    }
+
+    if (e.kind === 'low') {
+      // Low fallen Sal tree log / carved barricade (JUMP OVER)
+      const hw = e.full ? TRACK_HALF - 0.1 : LANE_WIDTH * 0.48;
+      const L = project(e.x - hw, 0, e.z);
+      const R = project(e.x + hw, 0, e.z);
+      const top = project(e.x, 1.05, e.z);
+      if (!L || !R || !top) return;
+      const h = L.y - top.y;
+      const w = R.x - L.x;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillRect(L.x, L.y - 2, w, Math.max(4, h * 0.22));
+
+      // Main log / stone block
+      const grad = ctx.createLinearGradient(0, top.y, 0, L.y);
+      grad.addColorStop(0, mixColors([195, 132, 72], pal.fog, fogT * 0.5));
+      grad.addColorStop(0.55, pal.obsLog);
+      grad.addColorStop(1, '#2b160a');
+      ctx.fillStyle = grad;
+      roundRectPath(L.x, top.y, w, h, Math.max(4, h * 0.28));
+      ctx.fill();
+
+      // Hazard warning stripes (clean bright marigold chevrons)
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.9)';
+      ctx.lineWidth = Math.max(2, h * 0.1);
+      const step = Math.max(12, w / 8);
+      ctx.save();
+      roundRectPath(L.x, top.y, w, h, Math.max(4, h * 0.28));
+      ctx.clip();
+      for (let x = L.x - h; x < R.x + h; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, L.y);
+        ctx.lineTo(x + h * 0.55, top.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Upward JUMP cue arrow when approaching!
+      if (e.z > 2 && e.z < 24) {
+        const pulse = Math.sin(time * 12) * 4;
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#3b1d06';
+        ctx.lineWidth = 2;
+        const ax = (L.x + R.x) * 0.5;
+        const ay = top.y - Math.max(10, h * 0.55) + pulse;
+        const ar = clamp(h * 0.34, 7, 15);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay - ar);
+        ctx.lineTo(ax - ar * 0.9, ay + ar * 0.45);
+        ctx.lineTo(ax + ar * 0.9, ay + ar * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
+    }
+
+    if (e.kind === 'high') {
+      // Overhead Torana / Temple beam (SLIDE UNDER!)
+      const hw = e.full ? TRACK_HALF + 0.05 : LANE_WIDTH * 0.52;
+      const L = project(e.x - hw, 0, e.z);
+      const R = project(e.x + hw, 0, e.z);
+      const bot = project(e.x, 1.32, e.z);   // clear gap beneath!
+      const top = project(e.x, 3.35, e.z);
+      if (!L || !R || !bot || !top) return;
+      const pw = Math.max(4, L.s * 0.34);
+
+      // Side support posts
+      ctx.fillStyle = pal.railColor;
+      ctx.fillRect(L.x - pw * 0.4, top.y, pw, L.y - top.y);
+      ctx.fillRect(R.x - pw * 0.6, top.y, pw, R.y - top.y);
+
+      // Dark clearance shadow on ground
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillRect(L.x, L.y - 2, R.x - L.x, Math.max(3, L.s * 0.16));
+
+      // Solid beam blocking standing/jumping height
+      const bg = ctx.createLinearGradient(0, top.y, 0, bot.y);
+      bg.addColorStop(0, pal.archColor);
+      bg.addColorStop(1, '#2b150e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(L.x - pw * 0.5, top.y, (R.x - L.x) + pw, bot.y - top.y);
+
+      // Decorative bright cyan/gold lower edge so player instantly knows to SLIDE
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(L.x - pw * 0.5, bot.y - Math.max(3, L.s * 0.18), (R.x - L.x) + pw, Math.max(3, L.s * 0.18));
+
+      // Downward SLIDE cue chevron when approaching
+      if (e.z > 2 && e.z < 24) {
+        const pulse = Math.sin(time * 12) * 4;
+        ctx.fillStyle = '#67e8f9';
+        ctx.strokeStyle = '#082f49';
+        ctx.lineWidth = 2;
+        const ax = (L.x + R.x) * 0.5;
+        const ay = bot.y + Math.max(10, L.s * 0.42) + pulse;
+        const ar = clamp(L.s * 0.28, 7, 15);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay + ar);
+        ctx.lineTo(ax - ar * 0.9, ay - ar * 0.45);
+        ctx.lineTo(ax + ar * 0.9, ay - ar * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
+    }
+
+    if (e.kind === 'pillar') {
+      // Full-height carved temple pillar / boulder / chariot block (DODGE!)
+      const hw = 0.62;
+      const L = project(e.x - hw, 0, e.z);
+      const R = project(e.x + hw, 0, e.z);
+      const top = project(e.x, 3.05, e.z);
+      if (!L || !R || !top) return;
+      const w = R.x - L.x;
+      const h = L.y - top.y;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, w * 0.65, Math.max(3, h * 0.1), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pillar body
+      const pg = ctx.createLinearGradient(L.x, 0, R.x, 0);
+      pg.addColorStop(0, mixColors(pal.obsStone, [255, 225, 175], 0.28));
+      pg.addColorStop(0.55, pal.obsStone);
+      pg.addColorStop(1, mixColors(pal.obsStone, [15, 10, 8], 0.52));
+      ctx.fillStyle = pg;
+      roundRectPath(L.x, top.y, w, h, Math.max(3, w * 0.12));
+      ctx.fill();
+
+      // Carved temple bands
+      ctx.fillStyle = pal.archAccent;
+      ctx.globalAlpha = 0.78;
+      ctx.fillRect(L.x - 2, top.y + h * 0.14, w + 4, Math.max(2, h * 0.08));
+      ctx.fillRect(L.x - 2, top.y + h * 0.76, w + 4, Math.max(2, h * 0.09));
+      ctx.globalAlpha = 1;
+
+      // Top cap
+      ctx.fillStyle = mixColors(pal.obsStone, [255, 240, 205], 0.35);
+      ctx.fillRect(L.x - 3, top.y - Math.max(3, h * 0.05), w + 6, Math.max(4, h * 0.09));
+    }
+  }
+
+  function drawPlayer() {
+    const gnd = project(player.x, 0.02, 0);
+    const p = project(player.x, player.y, 0);
+    if (!p || !gnd) return;
+
+    // Grounded shadow shrinks with jump height
+    const shScale = clamp(1 - player.y * 0.18, 0.35, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(gnd.x, gnd.y, gnd.s * 0.58 * shScale, gnd.s * 0.20 * shScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dash golden aura / Shield cyan bubble
+    const bodyS = p.s;
+    const isFlicker = player.invulnTimer > 0 && Math.floor(time * 18) % 2 === 0;
+    if (isFlicker) ctx.globalAlpha = 0.55;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(player.tilt);
+
+    const phase = run.runPhase;
+    const bob = (!player.jumping && !player.sliding) ? Math.abs(Math.sin(phase)) * bodyS * 0.14 : 0;
+    const scaleY = player.sliding ? 0.52 : player.squashY;
+    ctx.scale(player.sliding ? 1.12 : 1, scaleY);
+
+    // Legs swinging
+    const lSwing = player.jumping ? 0.55 : player.sliding ? -0.4 : Math.sin(phase) * 0.55;
+    const rSwing = -lSwing;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2a221d';
+    ctx.lineWidth = Math.max(5, bodyS * 0.20);
+    // Left leg
+    ctx.beginPath();
+    ctx.moveTo(-bodyS * 0.16, -bodyS * 0.85 - bob);
+    ctx.lineTo(-bodyS * 0.22 + lSwing * bodyS * 0.14, -bodyS * 0.08 + Math.max(0, lSwing) * bodyS * 0.22);
+    ctx.stroke();
+    // Right leg
+    ctx.beginPath();
+    ctx.moveTo(bodyS * 0.16, -bodyS * 0.85 - bob);
+    ctx.lineTo(bodyS * 0.22 + rSwing * bodyS * 0.14, -bodyS * 0.08 + Math.max(0, rSwing) * bodyS * 0.22);
+    ctx.stroke();
+
+    // Explorer saffron-crimson kurta / tunic torso
+    const tg = ctx.createLinearGradient(0, -bodyS * 1.75 - bob, 0, -bodyS * 0.8 - bob);
+    tg.addColorStop(0, '#f59e0b');
+    tg.addColorStop(1, '#b45309');
+    ctx.fillStyle = tg;
+    roundRectPath(-bodyS * 0.34, -bodyS * 1.66 - bob, bodyS * 0.68, bodyS * 0.9, bodyS * 0.18);
+    ctx.fill();
+
+    // Iconic red-white Chhattisgarh Gamcha scarf fluttering dynamically!
+    const wave = Math.sin(time * 16) * bodyS * 0.16 - player.tilt * bodyS * 1.2;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(-bodyS * 0.18, -bodyS * 1.62 - bob);
+    ctx.quadraticCurveTo(wave * 0.5, -bodyS * 1.3 - bob, wave + bodyS * 0.12, -bodyS * 0.72 - bob);
+    ctx.lineTo(wave - bodyS * 0.14, -bodyS * 0.78 - bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff5e6';
+    ctx.lineWidth = Math.max(1.5, bodyS * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(wave - bodyS * 0.04, -bodyS * 0.86 - bob);
+    ctx.lineTo(wave + bodyS * 0.06, -bodyS * 0.82 - bob);
+    ctx.stroke();
+
+    // Arms swinging
+    ctx.strokeStyle = '#c27b48';
+    ctx.lineWidth = Math.max(4, bodyS * 0.15);
+    ctx.beginPath();
+    ctx.moveTo(-bodyS * 0.34, -bodyS * 1.52 - bob);
+    ctx.lineTo(-bodyS * 0.48, -bodyS * 1.0 - bob + rSwing * bodyS * 0.32);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bodyS * 0.34, -bodyS * 1.52 - bob);
+    ctx.lineTo(bodyS * 0.48, -bodyS * 1.0 - bob + lSwing * bodyS * 0.32);
+    ctx.stroke();
+
+    // Head + dark hair + adventurer headband
+    ctx.fillStyle = '#6b3e26';
+    ctx.beginPath();
+    ctx.arc(0, -bodyS * 1.96 - bob, bodyS * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1f1410';
+    ctx.beginPath();
+    ctx.arc(0, -bodyS * 2.02 - bob, bodyS * 0.29, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.fill();
+    // Saffron headband
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-bodyS * 0.27, -bodyS * 2.0 - bob, bodyS * 0.54, bodyS * 0.075);
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // Active Shield bubble
+    if (player.shield) {
+      const shR = bodyS * 1.18;
+      const sg = ctx.createRadialGradient(p.x, p.y - bodyS * 1.05, shR * 0.3, p.x, p.y - bodyS * 1.05, shR);
+      sg.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
+      sg.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
+      sg.addColorStop(1, 'rgba(186, 230, 253, 0.72)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - bodyS * 1.05, shR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Active Dash fire aura
+    if (player.dash > 0) {
+      const dR = bodyS * 1.25;
+      const dg = ctx.createRadialGradient(p.x, p.y - bodyS * 1.0, dR * 0.2, p.x, p.y - bodyS * 1.0, dR);
+      dg.addColorStop(0, 'rgba(255, 240, 120, 0.45)');
+      dg.addColorStop(0.65, 'rgba(249, 115, 22, 0.35)');
+      dg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = dg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - bodyS * 1.0, dR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawChaser() {
+    // Only visible when relatively close behind the player
+    if (chaser.distBehind > 6.5 && state === 'playing') return;
+    const z = -chaser.distBehind * 0.72;
+    const p = project(chaser.x, 0, z);
+    if (!p) return;
+
+    const s = p.s * 0.76;
+    const bob = Math.abs(Math.sin(chaser.phase)) * s * 0.16;
+
+    ctx.save();
+    ctx.translate(p.x, p.y - bob);
+    // Dark smoky shadow guardian silhouette
+    const g = ctx.createRadialGradient(0, -s * 1.1, s * 0.1, 0, -s * 1.1, s * 1.35);
+    g.addColorStop(0, 'rgba(22, 10, 14, 0.92)');
+    g.addColorStop(0.65, 'rgba(38, 12, 12, 0.58)');
+    g.addColorStop(1, 'rgba(22, 10, 14, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, -s * 1.1, s * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tribal horned silhouette & fiery eyes
+    ctx.fillStyle = '#1d0d0d';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.55, -s * 1.6);
+    ctx.lineTo(-s * 0.82, -s * 2.15);
+    ctx.lineTo(-s * 0.28, -s * 1.78);
+    ctx.lineTo(s * 0.28, -s * 1.78);
+    ctx.lineTo(s * 0.82, -s * 2.15);
+    ctx.lineTo(s * 0.55, -s * 1.6);
+    ctx.lineTo(s * 0.52, -s * 0.45);
+    ctx.lineTo(-s * 0.52, -s * 0.45);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ff6b1a';
+    ctx.shadowColor = '#ff3d00';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(-s * 0.22, -s * 1.35, Math.max(2, s * 0.1), 0, Math.PI * 2);
+    ctx.arc(s * 0.22, -s * 1.35, Math.max(2, s * 0.1), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      if (p.world) {
+        const pr = project(p.x, p.y, p.z);
+        if (!pr) continue;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, Math.max(1.5, p.size * (pr.s / 90)), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.globalAlpha = a * (p.kind === 'cloud' ? 0.14 : p.kind === 'mist' ? 0.22 : 0.72);
+        ctx.fillStyle = p.kind === 'ember' ? '#ffae34'
+          : p.kind === 'diya' ? '#ffe07a'
+          : p.kind === 'leaf' ? '#84cc16'
+          : '#e8f7ff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSpeedLines() {
+    if (state !== 'playing' || (run.speed < 34 && player.dash <= 0)) return;
+    const intensity = clamp(player.dash > 0 ? 0.65 : (run.speed - 34) / 20, 0, 0.7);
+    ctx.strokeStyle = player.dash > 0 ? `rgba(255, 224, 120, ${intensity * 0.55})` : `rgba(255, 248, 220, ${intensity * 0.35})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + Math.sin(time * 8 + i) * 0.12;
+      const r1 = Math.min(W, H) * (0.34 + ((time * 2 + i * 0.31) % 0.16));
+      const r2 = r1 + 48 + intensity * 46;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 + Math.cos(ang) * r1, H * 0.48 + Math.sin(ang) * r1);
+      ctx.lineTo(W * 0.5 + Math.cos(ang) * r2, H * 0.48 + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    const pal = getActivePalette();
+
+    ctx.save();
+    if (run.shake > 0) {
+      const mag = run.shake * 14;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    drawSkyAndLandmarks(pal);
+    drawTrack(pal);
+
+    // Sort all world objects back-to-front (painter's algorithm)
+    const sorted = entities.slice().sort((a, b) => b.z - a.z);
+    let playerDrawn = false;
+    for (const e of sorted) {
+      if (!playerDrawn && e.z < 0 && state !== 'menu') {
+        drawPlayer();
+        playerDrawn = true;
+      }
+      drawEntity(e, pal);
+    }
+    if (!playerDrawn && state !== 'menu') drawPlayer();
+    if (state !== 'menu') drawChaser();
+
+    drawParticles();
+    drawSpeedLines();
+
+    if (run.flashAlpha > 0) {
+      ctx.fillStyle = run.flashColor;
+      ctx.globalAlpha = run.flashAlpha;
+      ctx.fillRect(-20, -20, W + 40, H + 40);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  // ============================================================
+  // 14. MAIN RAF LOOP
+  // ============================================================
+  function loop(now) {
+    if (window.innerWidth > 0 && window.innerHeight > 0 && (window.innerWidth !== W || window.innerHeight !== H)) {
+      resize();
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Boot into animated live CG location preview!
+  setZoneImmediate(selectedZoneIdx);
+  renderZonePicker();
+  populateInitialWorld();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
